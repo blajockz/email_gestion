@@ -53,6 +53,9 @@ class AutomationStore:
                     mode TEXT NOT NULL,
                     status TEXT NOT NULL,
                     detail TEXT NOT NULL,
+                    body TEXT NOT NULL DEFAULT '',
+                    cc TEXT NOT NULL DEFAULT '',
+                    bcc TEXT NOT NULL DEFAULT '',
                     created_at TEXT NOT NULL
                 );
                 CREATE TABLE IF NOT EXISTS templates (
@@ -79,6 +82,10 @@ class AutomationStore:
                 );
                 """
             )
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(email_logs)").fetchall()}
+            for col_name in ("body", "cc", "bcc"):
+                if col_name not in cols:
+                    conn.execute(f"ALTER TABLE email_logs ADD COLUMN {col_name} TEXT NOT NULL DEFAULT ''")
             count = conn.execute("SELECT COUNT(*) FROM templates").fetchone()[0]
             if count == 0:
                 now = utc_now_iso()
@@ -100,16 +107,41 @@ class AutomationStore:
                     ],
                 )
 
-    def log_email(self, recipients: str, subject: str, mode: str, status: str, detail: str) -> int:
+    def log_email(
+        self,
+        recipients: str,
+        subject: str,
+        mode: str,
+        status: str,
+        detail: str,
+        body: str = "",
+        cc: str = "",
+        bcc: str = "",
+    ) -> int:
         with self._lock, self._connect() as conn:
             cur = conn.execute(
-                "INSERT INTO email_logs (recipients, subject, mode, status, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (recipients, subject, mode, status, detail, utc_now_iso()),
+                """
+                INSERT INTO email_logs (recipients, subject, mode, status, detail, body, cc, bcc, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (recipients, subject, mode, status, detail, body, cc, bcc, utc_now_iso()),
             )
             return int(cur.lastrowid)
 
+    def get_log(self, log_id: int) -> dict[str, Any] | None:
+        with self._lock, self._connect() as conn:
+            row = conn.execute("SELECT * FROM email_logs WHERE id = ?", (log_id,)).fetchone()
+            return dict(row) if row else None
+
+    def update_log_result(self, log_id: int, status: str, detail: str) -> None:
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "UPDATE email_logs SET status = ?, detail = ?, created_at = ? WHERE id = ?",
+                (status, detail, utc_now_iso(), log_id),
+            )
+
     def list_logs(self, status: str = "", query: str = "", limit: int = 100) -> list[dict[str, Any]]:
-        sql = "SELECT * FROM email_logs WHERE 1=1"
+        sql = "SELECT id, recipients, subject, mode, status, detail, cc, bcc, body, created_at FROM email_logs WHERE 1=1"
         params: list[Any] = []
         if status in {"sent", "simulated", "failed"}:
             sql += " AND status = ?"
@@ -122,7 +154,21 @@ class AutomationStore:
         params.append(min(max(limit, 1), 500))
         with self._lock, self._connect() as conn:
             rows = conn.execute(sql, params).fetchall()
-            return [dict(r) for r in rows]
+            return [
+                {
+                    "id": r["id"],
+                    "recipients": r["recipients"],
+                    "subject": r["subject"],
+                    "mode": r["mode"],
+                    "status": r["status"],
+                    "detail": r["detail"],
+                    "cc": r["cc"],
+                    "bcc": r["bcc"],
+                    "can_retry": bool(r["status"] == "failed" and r["body"]),
+                    "created_at": r["created_at"],
+                }
+                for r in rows
+            ]
 
     def clear_logs(self) -> None:
         with self._lock, self._connect() as conn:
@@ -361,12 +407,12 @@ class BulkCampaignRunner:
                     subject=rendered_subject,
                     body=rendered_body,
                 )
-                self.store.log_email(email, rendered_subject, "bulk", result["status"], result["detail"])
+                self.store.log_email(email, rendered_subject, "bulk", result["status"], result["detail"], body=rendered_body)
                 with self._lock:
                     self._state["processed"] += 1
                     self._state["succeeded"] += 1
             except (SMTPEngineError, ValueError) as exc:
-                self.store.log_email(email, rendered_subject, "bulk", "failed", str(exc))
+                self.store.log_email(email, rendered_subject, "bulk", "failed", str(exc), body=rendered_body)
                 with self._lock:
                     self._state["processed"] += 1
                     self._state["failed"] += 1
@@ -448,8 +494,8 @@ class AutomationScheduler:
                     subject=job["subject"],
                     body=job["body"],
                 )
-                self.store.log_email(job["recipients"], job["subject"], "scheduled", res["status"], res["detail"])
+                self.store.log_email(job["recipients"], job["subject"], "scheduled", res["status"], res["detail"], body=job["body"])
                 self.store.mark_job_executed(job["id"], int(job["interval_minutes"]), res["detail"], failed=False)
             except (SMTPEngineError, ValueError) as exc:
-                self.store.log_email(job["recipients"], job["subject"], "scheduled", "failed", str(exc))
+                self.store.log_email(job["recipients"], job["subject"], "scheduled", "failed", str(exc), body=job["body"])
                 self.store.mark_job_executed(job["id"], int(job["interval_minutes"]), str(exc), failed=True)

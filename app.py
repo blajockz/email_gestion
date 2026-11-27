@@ -380,10 +380,28 @@ def create_app(env_path: Path | str = ".env", db_path: Path | str = "data/email_
                 body=body,
                 attachments=attachments,
             )
-            store.log_email(", ".join(to_list), subject, "single", result["status"], result["detail"])
+            store.log_email(
+                ", ".join(to_list),
+                subject,
+                "single",
+                result["status"],
+                result["detail"],
+                body=body,
+                cc=", ".join(cc_list),
+                bcc=", ".join(bcc_list),
+            )
             return jsonify(result)
         except (VaultError, SMTPEngineError, ValueError) as exc:
-            store.log_email(str(to_raw)[:200], subject[:200], "single", "failed", str(exc))
+            store.log_email(
+                str(to_raw)[:200],
+                subject[:200],
+                "single",
+                "failed",
+                str(exc),
+                body=body,
+                cc=str(cc_raw)[:200],
+                bcc=str(bcc_raw)[:200],
+            )
             return jsonify({"error": str(exc)}), 400
 
     @app.post("/api/emails/bulk")
@@ -427,6 +445,35 @@ def create_app(env_path: Path | str = ".env", db_path: Path | str = "data/email_
     def api_clear_history(active: dict[str, Any]) -> Any:
         store.clear_logs()
         return jsonify({"message": "Delivery history cleared"})
+
+    @app.post("/api/emails/history/<int:log_id>/retry")
+    @require_auth(require_csrf=True)
+    def api_retry_email(active: dict[str, Any], log_id: int) -> Any:
+        entry = store.get_log(log_id)
+        if not entry:
+            return jsonify({"error": "Email log entry not found"}), 404
+        if entry["status"] != "failed":
+            return jsonify({"error": "Only failed emails can be retried"}), 400
+        if not entry["body"]:
+            return jsonify({"error": "Original message body was not saved for this entry"}), 400
+        try:
+            to_list = parse_address_list(entry["recipients"])
+            cc_list = parse_address_list(entry["cc"])
+            bcc_list = parse_address_list(entry["bcc"])
+            config = vault.load_smtp_config(active["vault_key"])
+            result = send_email(
+                config=config,
+                to_addrs=to_list,
+                cc_addrs=cc_list,
+                bcc_addrs=bcc_list,
+                subject=entry["subject"],
+                body=entry["body"],
+            )
+            store.update_log_result(log_id, result["status"], result["detail"])
+            return jsonify(result)
+        except (VaultError, SMTPEngineError, ValueError) as exc:
+            store.update_log_result(log_id, "failed", str(exc))
+            return jsonify({"error": str(exc)}), 400
 
     @app.get("/api/templates")
     @require_auth(require_csrf=False)

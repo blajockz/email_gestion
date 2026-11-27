@@ -1,564 +1,846 @@
-<!DOCTYPE html>
-<html lang="en">
+{% raw %}<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MailVault — Email Dashboard</title>
+    <meta name="color-scheme" content="light dark">
+    <title>AYBMail</title>
+    <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
+    <script src="/static/js/theme.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.0.16/index.css" rel="stylesheet" crossorigin="anonymous">
     <link href="/static/css/style.css" rel="stylesheet">
 </head>
 <body>
-    <div id="authGate" class="auth-gate d-flex align-items-center justify-content-center min-vh-100 p-3">
-        <div class="auth-card w-100 p-4 p-md-5">
-            <div class="text-center mb-4">
-                <div class="brand-badge mx-auto mb-3">
-                    <i class="bi bi-envelope-fill fs-5 text-white"></i>
-                </div>
-                <h4 class="fw-bold mb-1">MailVault</h4>
-                <p class="text-muted small mb-0" id="authSubtitle">Simple Email Automation</p>
-            </div>
-
-            <div id="authAlert" class="alert alert-danger d-none py-2 small rounded-3" role="alert"></div>
-
-            <form id="loginForm" class="d-none">
-                <div class="mb-3">
-                    <label for="loginPassphrase" class="form-label">Password</label>
-                    <div class="input-group">
-                        <input type="password" class="form-control" id="loginPassphrase" required minlength="8" autocomplete="current-password" placeholder="Enter your password">
-                        <button class="btn btn-outline-secondary toggle-pw-btn" type="button" data-target="loginPassphrase">
-                            <i class="bi bi-eye"></i>
-                        </button>
-                    </div>
-                </div>
-                <button type="submit" class="btn btn-primary w-100 py-2" id="loginBtn">
-                    Sign In
-                </button>
-            </form>
-
-            <form id="setupForm" class="d-none">
-                <p class="small text-muted mb-3">
-                    Create a password to protect your dashboard and keep your email account safe.
-                </p>
-                <div class="mb-3">
-                    <label for="setupPassphrase" class="form-label">Create Password</label>
-                    <input type="password" class="form-control" id="setupPassphrase" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
-                </div>
-                <div class="mb-3">
-                    <label for="setupConfirmPassphrase" class="form-label">Confirm Password</label>
-                    <input type="password" class="form-control" id="setupConfirmPassphrase" required minlength="8" autocomplete="new-password" placeholder="Repeat password">
-                </div>
-                <div class="form-check form-switch mb-3">
-                    <input class="form-check-input" type="checkbox" id="setupIncludeSmtp">
-                    <label class="form-check-label small text-muted" for="setupIncludeSmtp">Connect an email account now (optional)</label>
-                </div>
-                <div id="setupSmtpFields" class="d-none side-panel p-3 mb-3">
-                    <div class="row g-2">
-                        <div class="col-8">
-                            <label for="setupSmtpHost" class="form-label">Mail Server</label>
-                            <input type="text" class="form-control form-control-sm" id="setupSmtpHost" placeholder="smtp.gmail.com">
-                        </div>
-                        <div class="col-4">
-                            <label for="setupSmtpPort" class="form-label">Port</label>
-                            <input type="number" class="form-control form-control-sm" id="setupSmtpPort" value="587">
-                        </div>
-                        <div class="col-12">
-                            <label for="setupSmtpUser" class="form-label">Email Address</label>
-                            <input type="email" class="form-control form-control-sm" id="setupSmtpUser" placeholder="you@gmail.com">
-                        </div>
-                        <div class="col-12">
-                            <label for="setupSmtpPassword" class="form-label">App Password</label>
-                            <input type="password" class="form-control form-control-sm" id="setupSmtpPassword" placeholder="Enter your email app password">
-                        </div>
-                        <div class="col-12">
-                            <div class="form-check form-switch mt-1">
-                                <input class="form-check-input" type="checkbox" id="setupDryRun" checked>
-                                <label class="form-check-label small text-muted" for="setupDryRun">Start in test mode (no real emails sent)</label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <button type="submit" class="btn btn-primary w-100 py-2" id="setupBtn">
-                    Get Started
-                </button>
-            </form>
+    <div id="bootLoader" class="boot-loader" aria-live="polite">
+        <div class="brand-mark brand-mark-lg"><i class="bi bi-envelope-paper-fill"></i></div>
+        <div class="spinner-border spinner-border-sm text-secondary" role="status">
+            <span class="visually-hidden">Loading…</span>
         </div>
     </div>
 
-    <div id="dashboardShell" class="d-none">
-        <header class="topbar sticky-top">
-            <div class="container app-container py-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="brand-dot"><i class="bi bi-envelope-fill"></i></span>
-                    <span class="fw-bold fs-6">MailVault</span>
+    <div id="authGate" class="auth-gate d-none">
+        <button type="button" class="btn btn-icon btn-ghost theme-toggle auth-theme-toggle" aria-label="Toggle dark mode">
+            <i class="bi bi-moon-stars"></i>
+        </button>
+
+        <div class="auth-wrap">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <div class="brand-mark brand-mark-lg mx-auto"><i class="bi bi-envelope-paper-fill"></i></div>
+                    <h1 class="auth-title">AYBMail</h1>
+                    <p class="auth-subtitle" id="authSubtitle">Simple, secure email automation</p>
                 </div>
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <span class="status-pill status-pill-secure" id="navVaultBadge">
-                        <i class="bi bi-shield-check"></i>Protected
-                    </span>
-                    <span class="status-pill status-pill-warn d-none" id="navDryRunBadge">
-                        <i class="bi bi-eye"></i>Test Mode
-                    </span>
-                    <span class="status-pill status-pill-neutral d-none" id="navSmtpUserBadge"></span>
-                    <button class="btn btn-outline-secondary btn-sm" id="logoutBtn" type="button">
-                        <i class="bi bi-box-arrow-right me-1"></i>Sign Out
+
+                <div id="authAlert" class="alert alert-danger auth-alert d-none" role="alert"></div>
+
+                <form id="loginForm" class="d-none">
+                    <div class="mb-3">
+                        <label for="loginPassphrase" class="form-label">Password</label>
+                        <div class="input-group input-group-pw">
+                            <input type="password" class="form-control" id="loginPassphrase" required minlength="8" autocomplete="current-password" placeholder="Enter your password">
+                            <button class="btn toggle-pw-btn" type="button" data-target="loginPassphrase" aria-label="Show password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <div id="capsLockWarning" class="field-hint text-warning-emphasis d-none">
+                            <i class="bi bi-capslock-fill"></i> Caps Lock is on
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block-lg w-100" id="loginBtn">
+                        Sign in
                     </button>
-                </div>
-            </div>
-        </header>
+                </form>
 
-        <main class="container app-container py-4">
-            <div class="row g-3 mb-4">
-                <div class="col-6 col-lg-3">
-                    <div class="stat-card p-3 h-100">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="stat-label">Emails Sent</span>
-                            <span class="stat-icon bg-success-subtle text-success"><i class="bi bi-send-check"></i></span>
-                        </div>
-                        <div class="stat-value" id="statSent">0</div>
-                    </div>
-                </div>
-                <div class="col-6 col-lg-3">
-                    <div class="stat-card p-3 h-100">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="stat-label">Test Sends</span>
-                            <span class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-check2-circle"></i></span>
-                        </div>
-                        <div class="stat-value" id="statSimulated">0</div>
-                    </div>
-                </div>
-                <div class="col-6 col-lg-3">
-                    <div class="stat-card p-3 h-100">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="stat-label">Scheduled</span>
-                            <span class="stat-icon bg-secondary-subtle text-dark"><i class="bi bi-clock"></i></span>
-                        </div>
-                        <div class="stat-value" id="statJobs">0</div>
-                    </div>
-                </div>
-                <div class="col-6 col-lg-3">
-                    <div class="stat-card p-3 h-100">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="stat-label">Failed</span>
-                            <span class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-exclamation-circle"></i></span>
-                        </div>
-                        <div class="stat-value" id="statFailed">0</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="mb-3">
-                <ul class="nav nav-pills minimal-tabs" id="mainTabs" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active" id="tab-compose" data-bs-toggle="tab" data-bs-target="#pane-compose" type="button" role="tab">
-                            <i class="bi bi-pencil me-1"></i>New Email
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-bulk" data-bs-toggle="tab" data-bs-target="#pane-bulk" type="button" role="tab">
-                            <i class="bi bi-people me-1"></i>Send to List
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-jobs" data-bs-toggle="tab" data-bs-target="#pane-jobs" type="button" role="tab">
-                            <i class="bi bi-calendar3 me-1"></i>Scheduled
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-templates" data-bs-toggle="tab" data-bs-target="#pane-templates" type="button" role="tab">
-                            <i class="bi bi-file-text me-1"></i>Templates
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-history" data-bs-toggle="tab" data-bs-target="#pane-history" type="button" role="tab">
-                            <i class="bi bi-clock-history me-1"></i>Activity
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-settings" data-bs-toggle="tab" data-bs-target="#pane-settings" type="button" role="tab">
-                            <i class="bi bi-gear me-1"></i>Settings
-                        </button>
-                    </li>
-                </ul>
-            </div>
-
-            <div class="minimal-card p-4 tab-content">
-                <div class="tab-pane fade show active" id="pane-compose" role="tabpanel">
-                    <div class="row g-4">
-                        <div class="col-lg-8">
-                            <form id="composeForm">
-                                <div class="row g-3">
-                                    <div class="col-md-8">
-                                        <label for="composeTo" class="form-label">To</label>
-                                        <input type="text" class="form-control" id="composeTo" required placeholder="alice@example.com, bob@example.com">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label for="composeTemplateSelect" class="form-label">Use Template</label>
-                                        <select class="form-select" id="composeTemplateSelect">
-                                            <option value="">None</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label for="composeCc" class="form-label">CC</label>
-                                        <input type="text" class="form-control" id="composeCc" placeholder="Optional">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label for="composeBcc" class="form-label">BCC</label>
-                                        <input type="text" class="form-control" id="composeBcc" placeholder="Optional">
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="composeSubject" class="form-label">Subject</label>
-                                        <input type="text" class="form-control" id="composeSubject" required placeholder="Subject line">
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="composeBody" class="form-label">Message</label>
-                                        <textarea class="form-control" id="composeBody" rows="7" required placeholder="Write your message..."></textarea>
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="composeAttachments" class="form-label">Attachments</label>
-                                        <input type="file" class="form-control" id="composeAttachments" multiple>
-                                    </div>
-                                    <div class="col-12 d-flex gap-2 pt-1">
-                                        <button type="submit" class="btn btn-primary px-4" id="composeSendBtn">
-                                            <i class="bi bi-send me-2"></i>Send Email
-                                        </button>
-                                        <button type="reset" class="btn btn-outline-secondary">Clear</button>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                        <div class="col-lg-4">
-                            <div class="side-panel p-4 h-100 d-flex flex-column">
-                                <h6 class="fw-semibold mb-3">Email Account</h6>
-                                <dl class="row small mb-3 gy-2">
-                                    <dt class="col-5 text-muted fw-normal">Status</dt>
-                                    <dd class="col-7 mb-0 fw-medium" id="composeSmtpStatus">Not connected</dd>
-                                    <dt class="col-5 text-muted fw-normal">From</dt>
-                                    <dd class="col-7 mb-0 text-break" id="composeSmtpSender">-</dd>
-                                    <dt class="col-5 text-muted fw-normal">Server</dt>
-                                    <dd class="col-7 mb-0 text-break" id="composeSmtpHost">-</dd>
-                                    <dt class="col-5 text-muted fw-normal">Sending</dt>
-                                    <dd class="col-7 mb-0" id="composeDryRunStatus">Live</dd>
-                                </dl>
-                                <p class="small text-muted mt-auto mb-3">Your email credentials are kept private and protected at all times.</p>
-                                <button type="button" class="btn btn-outline-secondary btn-sm w-100" id="goToSettingsBtn">
-                                    <i class="bi bi-gear me-1"></i>Account Settings
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="tab-pane fade" id="pane-bulk" role="tabpanel">
-                    <div class="row g-4">
-                        <div class="col-lg-7">
-                            <form id="bulkForm">
-                                <div class="row g-3">
-                                    <div class="col-md-7">
-                                        <label for="bulkTemplateSelect" class="form-label">Use Template</label>
-                                        <select class="form-select" id="bulkTemplateSelect">
-                                            <option value="">None</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-5">
-                                        <label for="bulkDelay" class="form-label">Pause Between Emails (sec)</label>
-                                        <input type="number" class="form-control" id="bulkDelay" value="1.5" min="0" max="30" step="0.5">
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="bulkRecipients" class="form-label">Recipients (one per line: email, name)</label>
-                                        <textarea class="form-control" id="bulkRecipients" rows="5" required placeholder="alice@example.com, Alice&#10;bob@example.com, Bob"></textarea>
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="bulkSubject" class="form-label">Subject</label>
-                                        <input type="text" class="form-control" id="bulkSubject" required placeholder="Hello {{name}}, here is your update">
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="bulkBody" class="form-label">Message</label>
-                                        <textarea class="form-control" id="bulkBody" rows="6" required placeholder="Hi {{name}},"></textarea>
-                                    </div>
-                                    <div class="col-12">
-                                        <button type="submit" class="btn btn-primary px-4" id="bulkStartBtn">
-                                            <i class="bi bi-send me-1"></i>Send to All
-                                        </button>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                        <div class="col-lg-5">
-                            <div class="side-panel p-4 h-100">
-                                <h6 class="fw-semibold mb-3">Sending Progress</h6>
-                                <div class="mb-3">
-                                    <div class="d-flex justify-content-between small text-muted mb-2">
-                                        <span id="bulkStatusLabel">Ready</span>
-                                        <span id="bulkProgressText">0 / 0</span>
-                                    </div>
-                                    <div class="progress" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
-                                        <div class="progress-bar" id="bulkProgressBar"></div>
-                                    </div>
-                                </div>
-                                <div class="row g-2 text-center mb-3">
-                                    <div class="col-4">
-                                        <div class="p-3 bg-white rounded-3 border">
-                                            <div class="stat-label mb-1">Total</div>
-                                            <div class="fw-bold fs-5" id="bulkTotalCount">0</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-4">
-                                        <div class="p-3 bg-white rounded-3 border">
-                                            <div class="stat-label text-success mb-1">Sent</div>
-                                            <div class="fw-bold fs-5 text-success" id="bulkSuccessCount">0</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-4">
-                                        <div class="p-3 bg-white rounded-3 border">
-                                            <div class="stat-label text-danger mb-1">Failed</div>
-                                            <div class="fw-bold fs-5 text-danger" id="bulkFailCount">0</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div id="bulkLastError" class="alert alert-danger py-2 small d-none"></div>
-                                <p class="small text-muted mb-0">Tip: Write <code>{{name}}</code> anywhere in the subject or message to automatically personalize each email.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="tab-pane fade" id="pane-jobs" role="tabpanel">
-                    <div class="row g-4">
-                        <div class="col-lg-4">
-                            <h6 class="fw-semibold mb-3">Schedule an Email</h6>
-                            <form id="jobForm">
-                                <div class="mb-2">
-                                    <label for="jobName" class="form-label">Title</label>
-                                    <input type="text" class="form-control form-control-sm" id="jobName" required placeholder="Weekly Reminder">
-                                </div>
-                                <div class="mb-2">
-                                    <label for="jobRecipients" class="form-label">Recipients</label>
-                                    <input type="text" class="form-control form-control-sm" id="jobRecipients" required placeholder="team@example.com">
-                                </div>
-                                <div class="row g-2 mb-2">
-                                    <div class="col-7">
-                                        <label for="jobRunAt" class="form-label">Send Date &amp; Time</label>
-                                        <input type="datetime-local" class="form-control form-control-sm" id="jobRunAt" required>
-                                    </div>
-                                    <div class="col-5">
-                                        <label for="jobInterval" class="form-label">Repeat</label>
-                                        <select class="form-select form-select-sm" id="jobInterval">
-                                            <option value="0">Once</option>
-                                            <option value="15">Every 15 min</option>
-                                            <option value="60">Hourly</option>
-                                            <option value="360">Every 6 hrs</option>
-                                            <option value="1440">Daily</option>
-                                            <option value="10080">Weekly</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="mb-2">
-                                    <label for="jobSubject" class="form-label">Subject</label>
-                                    <input type="text" class="form-control form-control-sm" id="jobSubject" required placeholder="Subject line">
-                                </div>
-                                <div class="mb-3">
-                                    <label for="jobBody" class="form-label">Message</label>
-                                    <textarea class="form-control form-control-sm" id="jobBody" rows="4" required placeholder="Write your message..."></textarea>
-                                </div>
-                                <button type="submit" class="btn btn-primary btn-sm w-100">Schedule Email</button>
-                            </form>
-                        </div>
-                        <div class="col-lg-8">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h6 class="fw-semibold mb-0">Scheduled Emails</h6>
-                                <button class="btn btn-outline-secondary btn-sm" id="refreshJobsBtn" type="button">
-                                    <i class="bi bi-arrow-clockwise me-1"></i>Refresh
-                                </button>
-                            </div>
-                            <div class="table-responsive">
-                                <table class="table table-hover align-middle mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Title</th>
-                                            <th>Next Send</th>
-                                            <th>Repeat</th>
-                                            <th>Status</th>
-                                            <th class="text-end">Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="jobsTableBody"></tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="tab-pane fade" id="pane-templates" role="tabpanel">
-                    <div class="row g-4">
-                        <div class="col-lg-4">
-                            <h6 class="fw-semibold mb-3" id="templateFormTitle">New Template</h6>
-                            <form id="templateForm">
-                                <input type="hidden" id="templateId">
-                                <div class="mb-2">
-                                    <label for="templateName" class="form-label">Template Name</label>
-                                    <input type="text" class="form-control form-control-sm" id="templateName" required placeholder="Welcome Note">
-                                </div>
-                                <div class="mb-2">
-                                    <label for="templateSubject" class="form-label">Subject</label>
-                                    <input type="text" class="form-control form-control-sm" id="templateSubject" required placeholder="Hello {{name}}">
-                                </div>
-                                <div class="mb-3">
-                                    <label for="templateBody" class="form-label">Message</label>
-                                    <textarea class="form-control form-control-sm" id="templateBody" rows="6" required placeholder="Write your reusable message..."></textarea>
-                                </div>
-                                <div class="d-flex gap-2">
-                                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Save</button>
-                                    <button type="button" class="btn btn-outline-secondary btn-sm" id="templateCancelBtn">Clear</button>
-                                </div>
-                            </form>
-                        </div>
-                        <div class="col-lg-8">
-                            <h6 class="fw-semibold mb-3">Saved Templates</h6>
-                            <div class="row g-3" id="templatesList"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="tab-pane fade" id="pane-history" role="tabpanel">
-                    <div class="row g-2 align-items-center mb-3">
-                        <div class="col-md-5">
-                            <input type="search" class="form-control form-control-sm" id="historySearch" placeholder="Search emails...">
-                        </div>
-                        <div class="col-md-3">
-                            <select class="form-select form-select-sm" id="historyStatusFilter">
-                                <option value="">All Statuses</option>
-                                <option value="sent">Sent</option>
-                                <option value="simulated">Test Sends</option>
-                                <option value="failed">Failed</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4 text-md-end">
-                            <button class="btn btn-outline-secondary btn-sm me-1" id="refreshHistoryBtn" type="button">
-                                <i class="bi bi-arrow-clockwise me-1"></i>Refresh
-                            </button>
-                            <button class="btn btn-outline-danger btn-sm" id="clearHistoryBtn" type="button">
-                                <i class="bi bi-trash me-1"></i>Clear
+                <form id="setupForm" class="d-none">
+                    <div class="mb-3">
+                        <label for="setupPassphrase" class="form-label">Create a password</label>
+                        <div class="input-group input-group-pw">
+                            <input type="password" class="form-control" id="setupPassphrase" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+                            <button class="btn toggle-pw-btn" type="button" data-target="setupPassphrase" aria-label="Show password">
+                                <i class="bi bi-eye"></i>
                             </button>
                         </div>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Date &amp; Time</th>
-                                    <th>Type</th>
-                                    <th>Recipients</th>
-                                    <th>Subject</th>
-                                    <th>Status</th>
-                                    <th>Notes</th>
-                                </tr>
-                            </thead>
-                            <tbody id="historyTableBody"></tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="tab-pane fade" id="pane-settings" role="tabpanel">
-                    <div class="row g-4">
-                        <div class="col-lg-7">
-                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                                <h6 class="fw-semibold mb-0">Email Account Setup</h6>
-                                <div class="d-flex gap-1">
-                                    <button type="button" class="btn btn-outline-secondary btn-sm smtp-preset-btn" data-host="smtp.gmail.com" data-port="587" data-mode="STARTTLS">Gmail</button>
-                                    <button type="button" class="btn btn-outline-secondary btn-sm smtp-preset-btn" data-host="smtp-mail.outlook.com" data-port="587" data-mode="STARTTLS">Outlook</button>
-                                    <button type="button" class="btn btn-outline-secondary btn-sm smtp-preset-btn" data-host="smtp.mail.yahoo.com" data-port="465" data-mode="SSL">Yahoo</button>
-                                </div>
-                            </div>
-                            <form id="smtpSettingsForm">
-                                <div class="row g-3">
-                                    <div class="col-md-6">
-                                        <label for="smtpHost" class="form-label">Mail Server</label>
-                                        <input type="text" class="form-control" id="smtpHost" required placeholder="smtp.gmail.com">
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label for="smtpPort" class="form-label">Port</label>
-                                        <input type="number" class="form-control" id="smtpPort" required value="587" min="1" max="65535">
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label for="smtpSecurityMode" class="form-label">Security</label>
-                                        <select class="form-select" id="smtpSecurityMode">
-                                            <option value="STARTTLS">Standard (TLS)</option>
-                                            <option value="SSL">SSL</option>
-                                            <option value="PLAIN">None</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label for="smtpUser" class="form-label">Email Address</label>
-                                        <input type="email" class="form-control" id="smtpUser" required placeholder="you@gmail.com">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label for="smtpSenderName" class="form-label">Your Name</label>
-                                        <input type="text" class="form-control" id="smtpSenderName" placeholder="Optional display name">
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="smtpAppPassword" class="form-label d-flex align-items-center justify-content-between">
-                                            <span>App Password</span>
-                                            <span class="status-pill status-pill-secure d-none" id="appPasswordSavedBadge">Saved securely</span>
-                                        </label>
-                                        <div class="input-group">
-                                            <input type="password" class="form-control" id="smtpAppPassword" autocomplete="new-password" placeholder="Leave blank to keep your saved password">
-                                            <button class="btn btn-outline-secondary toggle-pw-btn" type="button" data-target="smtpAppPassword">
-                                                <i class="bi bi-eye"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div class="col-12">
-                                        <div class="form-check form-switch">
-                                            <input class="form-check-input" type="checkbox" id="smtpDryRun">
-                                            <label class="form-check-label small text-muted" for="smtpDryRun">Test Mode (practice sending without delivering real emails)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-12 d-flex flex-wrap gap-2">
-                                        <button type="submit" class="btn btn-primary px-4" id="saveSmtpBtn">
-                                            Save Settings
-                                        </button>
-                                        <button type="button" class="btn btn-outline-secondary" id="testSmtpBtn">
-                                            <i class="bi bi-plug me-1"></i>Test Connection
-                                        </button>
-                                    </div>
-                                </div>
-                            </form>
-                            <div id="smtpTestResult" class="alert mt-3 d-none small"></div>
+                        <div class="strength-meter" id="setupStrength" data-score="0" aria-hidden="true">
+                            <span></span><span></span><span></span><span></span>
                         </div>
+                        <div class="field-hint" id="setupStrengthLabel">Use 12+ characters with a mix of letters, numbers and symbols.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="setupConfirmPassphrase" class="form-label">Confirm password</label>
+                        <input type="password" class="form-control" id="setupConfirmPassphrase" required minlength="8" autocomplete="new-password" placeholder="Repeat your password">
+                        <div class="invalid-feedback">Passwords don't match.</div>
+                    </div>
 
-                        <div class="col-lg-5">
-                            <div class="side-panel p-4 mb-3">
-                                <h6 class="fw-semibold mb-2">Account Protection</h6>
-                                <p class="small text-muted mb-0">Your login password and email app password are automatically protected and never stored in plain text.</p>
+                    <label class="toggle-row mb-3" for="setupIncludeSmtp">
+                        <span>
+                            <span class="toggle-row-title">Connect an email account now</span>
+                            <span class="toggle-row-desc">Optional. You can do this later in Settings.</span>
+                        </span>
+                        <span class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="setupIncludeSmtp">
+                        </span>
+                    </label>
+
+                    <div id="setupSmtpFields" class="subtle-panel p-3 mb-3 d-none">
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <button type="button" class="chip-btn setup-preset-btn" data-host="smtp.gmail.com" data-port="587" data-mode="STARTTLS"><i class="bi bi-google"></i>Gmail</button>
+                            <button type="button" class="chip-btn setup-preset-btn" data-host="smtp-mail.outlook.com" data-port="587" data-mode="STARTTLS"><i class="bi bi-microsoft"></i>Outlook</button>
+                            <button type="button" class="chip-btn setup-preset-btn" data-host="smtp.mail.yahoo.com" data-port="465" data-mode="SSL"><i class="bi bi-envelope-at"></i>Yahoo</button>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <label for="setupSmtpHost" class="form-label">Mail server</label>
+                                <input type="text" class="form-control" id="setupSmtpHost" placeholder="smtp.gmail.com">
                             </div>
-
-                            <div class="side-panel p-4">
-                                <h6 class="fw-semibold mb-1">Change Password</h6>
-                                <p class="small text-muted mb-3">Update the password used to sign in to this dashboard.</p>
-                                <form id="rotateForm">
-                                    <div class="mb-2">
-                                        <input type="password" class="form-control form-control-sm" id="rotateCurrent" required placeholder="Current password">
-                                    </div>
-                                    <div class="mb-2">
-                                        <input type="password" class="form-control form-control-sm" id="rotateNew" required minlength="8" placeholder="New password (min 8 characters)">
-                                    </div>
-                                    <div class="mb-3">
-                                        <input type="password" class="form-control form-control-sm" id="rotateConfirm" required minlength="8" placeholder="Confirm new password">
-                                    </div>
-                                    <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Update Password</button>
-                                </form>
+                            <div class="col-5">
+                                <label for="setupSmtpPort" class="form-label">Port</label>
+                                <input type="number" class="form-control" id="setupSmtpPort" value="587" min="1" max="65535">
+                            </div>
+                            <div class="col-7">
+                                <label for="setupSmtpSecurity" class="form-label">Security</label>
+                                <select class="form-select" id="setupSmtpSecurity">
+                                    <option value="STARTTLS">STARTTLS</option>
+                                    <option value="SSL">SSL / TLS</option>
+                                    <option value="PLAIN">None</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label for="setupSmtpUser" class="form-label">Email address</label>
+                                <input type="email" class="form-control" id="setupSmtpUser" placeholder="you@gmail.com" autocomplete="email">
+                            </div>
+                            <div class="col-12">
+                                <label for="setupSmtpPassword" class="form-label">App password</label>
+                                <input type="password" class="form-control" id="setupSmtpPassword" placeholder="Your email app password" autocomplete="off">
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch mt-2">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="setupDryRun" checked>
+                                    <label class="form-check-label small" for="setupDryRun">Start in test mode (emails are simulated, not delivered)</label>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
+
+                    <button type="submit" class="btn btn-primary btn-block-lg w-100" id="setupBtn">
+                        Create account
+                    </button>
+                </form>
             </div>
-        </main>
+            <p class="auth-footnote">
+                <i class="bi bi-shield-lock"></i>
+                Credentials are encrypted locally and never stored in plain text.
+            </p>
+        </div>
     </div>
 
-    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+    <div id="dashboardShell" class="app-shell d-none">
+        <aside class="sidebar offcanvas-lg offcanvas-start" id="sidebar" tabindex="-1" aria-label="Main navigation">
+            <div class="sidebar-inner">
+                <div class="sidebar-brand">
+                    <div class="brand-mark"><i class="bi bi-envelope-paper-fill"></i></div>
+                    <span class="brand-name">AYBMail</span>
+                    <button type="button" class="btn btn-icon btn-ghost ms-auto d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+
+                <nav class="sidebar-nav" id="sidebarNav">
+                    <div class="nav-section-label">Send</div>
+                    <a href="#compose" class="nav-item-link" data-view="compose">
+                        <i class="bi bi-pencil-square"></i><span>New email</span>
+                    </a>
+                    <a href="#bulk" class="nav-item-link" data-view="bulk">
+                        <i class="bi bi-people"></i><span>Send to a list</span>
+                    </a>
+                    <a href="#scheduled" class="nav-item-link" data-view="scheduled">
+                        <i class="bi bi-calendar-event"></i><span>Scheduled</span>
+                        <span class="nav-count d-none" id="navJobsCount"></span>
+                    </a>
+
+                    <div class="nav-section-label">Manage</div>
+                    <a href="#templates" class="nav-item-link" data-view="templates">
+                        <i class="bi bi-file-earmark-text"></i><span>Templates</span>
+                        <span class="nav-count d-none" id="navTemplatesCount"></span>
+                    </a>
+                    <a href="#activity" class="nav-item-link" data-view="activity">
+                        <i class="bi bi-activity"></i><span>Activity</span>
+                        <span class="nav-count nav-count-danger d-none" id="navFailedCount" title="Failed deliveries"></span>
+                    </a>
+                    <a href="#settings" class="nav-item-link" data-view="settings">
+                        <i class="bi bi-gear"></i><span>Settings</span>
+                        <span class="nav-dot d-none" id="navSettingsDot" title="Email account not connected"></span>
+                    </a>
+                </nav>
+
+                <div class="sidebar-footer">
+                    <div class="account-chip">
+                        <div class="account-avatar" id="accountAvatar"><i class="bi bi-person"></i></div>
+                        <div class="account-meta">
+                            <div class="account-name" id="accountName">No account</div>
+                            <div class="account-status" id="accountStatus">
+                                <span class="status-dot"></span><span>Not connected</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sidebar-actions">
+                        <button type="button" class="btn btn-icon btn-ghost theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+                            <i class="bi bi-moon-stars"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-ghost flex-grow-1 justify-content-start" id="logoutBtn">
+                            <i class="bi bi-box-arrow-right"></i>Sign out
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="main-area">
+            <header class="mobile-topbar d-lg-none">
+                <button type="button" class="btn btn-icon btn-ghost" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open menu">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="brand-mark brand-mark-sm"><i class="bi bi-envelope-paper-fill"></i></div>
+                    <span class="brand-name">AYBMail</span>
+                </div>
+                <button type="button" class="btn btn-icon btn-ghost theme-toggle" aria-label="Toggle dark mode">
+                    <i class="bi bi-moon-stars"></i>
+                </button>
+            </header>
+
+            <div id="testModeBanner" class="mode-banner mode-banner-info d-none" role="status">
+                <i class="bi bi-eye"></i>
+                <span><strong>Test mode is on.</strong> Emails are simulated and won't be delivered.</span>
+                <a href="#settings" class="mode-banner-link">Change</a>
+            </div>
+            <div id="smtpMissingBanner" class="mode-banner mode-banner-warning d-none" role="status">
+                <i class="bi bi-exclamation-triangle"></i>
+                <span><strong>No email account connected.</strong> Connect one before sending.</span>
+                <a href="#settings" class="mode-banner-link">Connect account</a>
+            </div>
+
+            <main class="main-content">
+                <div class="page-header">
+                    <h1 class="page-title" id="pageTitle">New email</h1>
+                    <p class="page-subtitle" id="pageSubtitle">Write and send a message.</p>
+                </div>
+
+                <section class="stats-grid" aria-label="Overview">
+                    <button type="button" class="stat-tile" data-goto="activity" data-filter="sent">
+                        <span class="stat-icon tone-success"><i class="bi bi-send-check"></i></span>
+                        <span class="stat-text">
+                            <span class="stat-value" id="statSent">0</span>
+                            <span class="stat-label">Delivered</span>
+                        </span>
+                    </button>
+                    <button type="button" class="stat-tile" data-goto="activity" data-filter="simulated">
+                        <span class="stat-icon tone-info"><i class="bi bi-eye"></i></span>
+                        <span class="stat-text">
+                            <span class="stat-value" id="statSimulated">0</span>
+                            <span class="stat-label">Test sends</span>
+                        </span>
+                    </button>
+                    <button type="button" class="stat-tile" data-goto="scheduled">
+                        <span class="stat-icon tone-primary"><i class="bi bi-calendar-check"></i></span>
+                        <span class="stat-text">
+                            <span class="stat-value" id="statJobs">0</span>
+                            <span class="stat-label">Active schedules</span>
+                        </span>
+                    </button>
+                    <button type="button" class="stat-tile" data-goto="activity" data-filter="failed">
+                        <span class="stat-icon tone-danger"><i class="bi bi-exclamation-octagon"></i></span>
+                        <span class="stat-text">
+                            <span class="stat-value" id="statFailed">0</span>
+                            <span class="stat-label">Failed</span>
+                        </span>
+                    </button>
+                </section>
+
+                <section class="view" data-view="compose" id="view-compose">
+                    <div class="row g-4">
+                        <div class="col-xl-8">
+                            <form id="composeForm" class="panel" novalidate>
+                                <div class="compose-row">
+                                    <span class="compose-label">From</span>
+                                    <span class="compose-static" id="composeFrom">—</span>
+                                </div>
+                                <div class="compose-row" id="composeToRow">
+                                    <label for="composeTo" class="compose-label">To</label>
+                                    <input type="text" class="compose-input" id="composeTo" placeholder="ayoub@example.com, yassine@example.com" autocomplete="off">
+                                    <button type="button" class="btn btn-link btn-sm compose-link" id="toggleCcBccBtn" aria-expanded="false" aria-controls="ccBccRows">Cc / Bcc</button>
+                                </div>
+                                <div class="compose-error d-none" id="composeToError"></div>
+                                <div id="ccBccRows" class="d-none">
+                                    <div class="compose-row" id="composeCcRow">
+                                        <label for="composeCc" class="compose-label">Cc</label>
+                                        <input type="text" class="compose-input" id="composeCc" placeholder="Optional" autocomplete="off">
+                                    </div>
+                                    <div class="compose-error d-none" id="composeCcError"></div>
+                                    <div class="compose-row" id="composeBccRow">
+                                        <label for="composeBcc" class="compose-label">Bcc</label>
+                                        <input type="text" class="compose-input" id="composeBcc" placeholder="Optional" autocomplete="off">
+                                    </div>
+                                    <div class="compose-error d-none" id="composeBccError"></div>
+                                </div>
+                                <div class="compose-row" id="composeSubjectRow">
+                                    <label for="composeSubject" class="compose-label">Subject</label>
+                                    <input type="text" class="compose-input" id="composeSubject" placeholder="What's this about?" autocomplete="off">
+                                </div>
+                                <div class="compose-error d-none" id="composeSubjectError"></div>
+
+                                <div class="compose-toolbar">
+                                    <label for="composeTemplateSelect" class="small text-muted mb-0 text-nowrap"><i class="bi bi-file-earmark-text me-1"></i>Template</label>
+                                    <select class="form-select form-select-sm compose-template-select" id="composeTemplateSelect">
+                                        <option value="">None</option>
+                                    </select>
+                                    <span class="ms-auto small text-muted tabular text-nowrap" id="composeCharCount">0 characters</span>
+                                </div>
+                                <label for="composeBody" class="visually-hidden">Message</label>
+                                <textarea class="compose-body" id="composeBody" rows="11" placeholder="Write your message…"></textarea>
+                                <div class="compose-error d-none" id="composeBodyError"></div>
+
+                                <div class="dropzone" id="composeDropzone" tabindex="0" role="button" aria-label="Add attachments">
+                                    <input type="file" id="composeAttachments" multiple class="visually-hidden" tabindex="-1">
+                                    <span class="dropzone-icon"><i class="bi bi-paperclip"></i></span>
+                                    <span><strong>Attach files.</strong> Drag them here or click to browse.</span>
+                                    <span class="ms-auto small text-muted d-none d-sm-inline text-nowrap">Max 12 MB total</span>
+                                </div>
+                                <div class="attachment-list" id="attachmentList"></div>
+
+                                <div class="panel-footer">
+                                    <button type="submit" class="btn btn-primary" id="composeSendBtn">
+                                        <i class="bi bi-send"></i>Send email
+                                    </button>
+                                    <span class="kbd-hint d-none d-md-inline"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+                                    <button type="button" class="btn btn-ghost ms-auto" id="composeDiscardBtn">
+                                        <i class="bi bi-trash3"></i>Discard
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="col-xl-4">
+                            <div class="panel mb-4">
+                                <div class="panel-header">
+                                    <h2 class="panel-title">Sending account</h2>
+                                    <span class="status-badge ms-auto" id="composeSmtpStatus"></span>
+                                </div>
+                                <div class="panel-body">
+                                    <dl class="detail-list">
+                                        <div><dt>Address</dt><dd id="composeSmtpSender">—</dd></div>
+                                        <div><dt>Server</dt><dd id="composeSmtpHost">—</dd></div>
+                                        <div><dt>Mode</dt><dd id="composeDryRunStatus">—</dd></div>
+                                    </dl>
+                                    <a href="#settings" class="btn btn-outline-secondary btn-sm w-100 mt-3">
+                                        <i class="bi bi-gear"></i>Account settings
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="panel">
+                                <div class="panel-body">
+                                    <h2 class="panel-title mb-3">Tips</h2>
+                                    <ul class="tip-list">
+                                        <li><i class="bi bi-people"></i><span>Separate multiple recipients with commas.</span></li>
+                                        <li><i class="bi bi-file-earmark-text"></i><span>Pick a template to fill in the subject and message.</span></li>
+                                        <li><i class="bi bi-keyboard"></i><span>Press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to send.</span></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="view" data-view="bulk" id="view-bulk">
+                    <div class="row g-4">
+                        <div class="col-xl-7">
+                            <form id="bulkForm" class="panel" novalidate>
+                                <div class="panel-header">
+                                    <span class="step-num">1</span>
+                                    <div>
+                                        <h2 class="panel-title">Recipients</h2>
+                                        <p class="panel-subtitle">One per line as <code>email, name</code>. The name is optional.</p>
+                                    </div>
+                                    <label class="btn btn-outline-secondary btn-sm ms-auto mb-0" for="bulkImportFile">
+                                        <i class="bi bi-upload"></i><span class="d-none d-sm-inline">Import CSV</span>
+                                    </label>
+                                    <input type="file" id="bulkImportFile" accept=".csv,.txt,text/csv,text/plain" class="visually-hidden">
+                                </div>
+                                <div class="panel-body">
+                                    <label for="bulkRecipients" class="visually-hidden">Recipients</label>
+                                    <textarea class="form-control font-mono" id="bulkRecipients" rows="6" placeholder="ayoub@example.com, AYOUB&#10;yassine@example.com, YASSINE"></textarea>
+                                    <div class="recipient-summary" id="bulkRecipientSummary"></div>
+                                </div>
+
+                                <div class="panel-header panel-header-divider">
+                                    <span class="step-num">2</span>
+                                    <div>
+                                        <h2 class="panel-title">Message</h2>
+                                        <p class="panel-subtitle">Variables are replaced for each recipient.</p>
+                                    </div>
+                                </div>
+                                <div class="panel-body">
+                                    <div class="row g-3">
+                                        <div class="col-12">
+                                            <label for="bulkTemplateSelect" class="form-label">Start from a template</label>
+                                            <select class="form-select" id="bulkTemplateSelect">
+                                                <option value="">None</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-12">
+                                            <label for="bulkSubject" class="form-label">Subject</label>
+                                            <input type="text" class="form-control var-target" id="bulkSubject" placeholder="Hello {{name}}, here is your update">
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-1">
+                                                <label for="bulkBody" class="form-label mb-0">Message</label>
+                                                <div class="var-chips" data-default-target="bulkBody">
+                                                    <span class="small text-muted">Insert</span>
+                                                    <button type="button" class="var-chip" data-var="{{name}}">{{name}}</button>
+                                                    <button type="button" class="var-chip" data-var="{{email}}">{{email}}</button>
+                                                </div>
+                                            </div>
+                                            <textarea class="form-control var-target" id="bulkBody" rows="8" placeholder="Hi {{name}},&#10;&#10;…"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="panel-header panel-header-divider">
+                                    <span class="step-num">3</span>
+                                    <div>
+                                        <h2 class="panel-title">Delivery</h2>
+                                        <p class="panel-subtitle">A short pause between emails helps avoid spam filters.</p>
+                                    </div>
+                                </div>
+                                <div class="panel-body">
+                                    <label for="bulkDelay" class="form-label">Pause between emails</label>
+                                    <div class="input-group input-group-narrow">
+                                        <input type="number" class="form-control" id="bulkDelay" value="1.5" min="0" max="30" step="0.5">
+                                        <span class="input-group-text">seconds</span>
+                                    </div>
+                                </div>
+
+                                <div class="panel-footer">
+                                    <button type="submit" class="btn btn-primary" id="bulkStartBtn">
+                                        <i class="bi bi-send"></i><span id="bulkStartLabel">Send to list</span>
+                                    </button>
+                                    <span class="small text-muted" id="bulkEta"></span>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="col-xl-5">
+                            <div class="sticky-col">
+                                <div class="panel mb-4">
+                                    <div class="panel-header">
+                                        <h2 class="panel-title">Progress</h2>
+                                        <span class="status-badge ms-auto" id="bulkStatusBadge"></span>
+                                    </div>
+                                    <div class="panel-body">
+                                        <div class="d-flex justify-content-between small text-muted mb-2">
+                                            <span id="bulkStatusLabel">No campaign running</span>
+                                            <span id="bulkProgressText" class="tabular">0 / 0</span>
+                                        </div>
+                                        <div class="progress" id="bulkProgress" role="progressbar" aria-label="Bulk send progress" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                                            <div class="progress-bar" id="bulkProgressBar"></div>
+                                        </div>
+                                        <div class="mini-stats">
+                                            <div><span class="mini-stat-value" id="bulkTotalCount">0</span><span class="mini-stat-label">Total</span></div>
+                                            <div><span class="mini-stat-value text-success" id="bulkSuccessCount">0</span><span class="mini-stat-label">Sent</span></div>
+                                            <div><span class="mini-stat-value text-danger" id="bulkFailCount">0</span><span class="mini-stat-label">Failed</span></div>
+                                        </div>
+                                        <div id="bulkLastError" class="alert alert-danger small mb-0 mt-3 d-none"></div>
+                                    </div>
+                                </div>
+
+                                <div class="panel">
+                                    <div class="panel-header">
+                                        <div>
+                                            <h2 class="panel-title">Preview</h2>
+                                            <p class="panel-subtitle" id="bulkPreviewCaption">How the first email will look.</p>
+                                        </div>
+                                    </div>
+                                    <div class="panel-body">
+                                        <div class="email-preview">
+                                            <div class="email-preview-head">
+                                                <div class="text-truncate"><span class="text-muted">To</span> <span id="bulkPreviewTo">—</span></div>
+                                                <div class="email-preview-subject" id="bulkPreviewSubject">No subject</div>
+                                            </div>
+                                            <div class="email-preview-body" id="bulkPreviewBody"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="view" data-view="scheduled" id="view-scheduled">
+                    <div class="row g-4">
+                        <div class="col-xl-4">
+                            <form id="jobForm" class="panel">
+                                <div class="panel-header">
+                                    <div>
+                                        <h2 class="panel-title">New scheduled email</h2>
+                                        <p class="panel-subtitle">Send once or on a repeating schedule.</p>
+                                    </div>
+                                </div>
+                                <div class="panel-body">
+                                    <div class="mb-3">
+                                        <label for="jobName" class="form-label">Name</label>
+                                        <input type="text" class="form-control" id="jobName" required placeholder="Weekly reminder">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="jobRecipients" class="form-label">Recipients</label>
+                                        <input type="text" class="form-control" id="jobRecipients" required placeholder="ayoub@example.com, yassine@example.com">
+                                    </div>
+                                    <div class="mb-2">
+                                        <label for="jobRunAt" class="form-label">First send</label>
+                                        <input type="datetime-local" class="form-control" id="jobRunAt" required>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
+                                        <button type="button" class="chip-btn job-quick-time" data-preset="hour">In 1 hour</button>
+                                        <button type="button" class="chip-btn job-quick-time" data-preset="tomorrow">Tomorrow 9:00</button>
+                                        <button type="button" class="chip-btn job-quick-time" data-preset="monday">Monday 9:00</button>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="jobInterval" class="form-label">Repeat</label>
+                                        <select class="form-select" id="jobInterval">
+                                            <option value="0">Don't repeat</option>
+                                            <option value="15">Every 15 minutes</option>
+                                            <option value="60">Every hour</option>
+                                            <option value="360">Every 6 hours</option>
+                                            <option value="1440">Every day</option>
+                                            <option value="10080">Every week</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="jobTemplateSelect" class="form-label">Start from a template</label>
+                                        <select class="form-select" id="jobTemplateSelect">
+                                            <option value="">None</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="jobSubject" class="form-label">Subject</label>
+                                        <input type="text" class="form-control" id="jobSubject" required placeholder="Subject line">
+                                    </div>
+                                    <div>
+                                        <label for="jobBody" class="form-label">Message</label>
+                                        <textarea class="form-control" id="jobBody" rows="5" required placeholder="Write your message…"></textarea>
+                                    </div>
+                                </div>
+                                <div class="panel-footer">
+                                    <button type="submit" class="btn btn-primary w-100" id="jobSubmitBtn">
+                                        <i class="bi bi-calendar-plus"></i>Schedule email
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="col-xl-8">
+                            <div class="panel">
+                                <div class="panel-header">
+                                    <div>
+                                        <h2 class="panel-title">Your schedules</h2>
+                                        <p class="panel-subtitle">Schedules run while the dashboard is unlocked.</p>
+                                    </div>
+                                    <button class="btn btn-icon btn-outline-secondary ms-auto" id="refreshJobsBtn" type="button" aria-label="Refresh schedules" title="Refresh">
+                                        <i class="bi bi-arrow-clockwise"></i>
+                                    </button>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table data-table align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Email</th>
+                                                <th>Next send</th>
+                                                <th>Repeat</th>
+                                                <th>Status</th>
+                                                <th class="text-end"><span class="visually-hidden">Actions</span></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="jobsTableBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="view" data-view="templates" id="view-templates">
+                    <div class="row g-4">
+                        <div class="col-xl-4">
+                            <form id="templateForm" class="panel sticky-col">
+                                <input type="hidden" id="templateId">
+                                <div class="panel-header">
+                                    <div>
+                                        <h2 class="panel-title" id="templateFormTitle">New template</h2>
+                                        <p class="panel-subtitle" id="templateFormSubtitle">Save messages you send often.</p>
+                                    </div>
+                                </div>
+                                <div class="panel-body">
+                                    <div class="mb-3">
+                                        <label for="templateName" class="form-label">Template name</label>
+                                        <input type="text" class="form-control" id="templateName" required placeholder="Welcome note">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="templateSubject" class="form-label">Subject</label>
+                                        <input type="text" class="form-control var-target" id="templateSubject" required placeholder="Hello {{name}}">
+                                    </div>
+                                    <div>
+                                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-1">
+                                            <label for="templateBody" class="form-label mb-0">Message</label>
+                                            <div class="var-chips" data-default-target="templateBody">
+                                                <button type="button" class="var-chip" data-var="{{name}}">{{name}}</button>
+                                                <button type="button" class="var-chip" data-var="{{email}}">{{email}}</button>
+                                            </div>
+                                        </div>
+                                        <textarea class="form-control var-target" id="templateBody" rows="8" required placeholder="Write your reusable message…"></textarea>
+                                        <div class="field-hint">Variables are filled in when sending to a list.</div>
+                                    </div>
+                                </div>
+                                <div class="panel-footer">
+                                    <button type="submit" class="btn btn-primary flex-grow-1" id="templateSaveBtn">
+                                        <i class="bi bi-check2"></i><span id="templateSaveLabel">Save template</span>
+                                    </button>
+                                    <button type="button" class="btn btn-ghost" id="templateCancelBtn">Clear</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="col-xl-8">
+                            <div class="list-toolbar">
+                                <div class="search-field">
+                                    <i class="bi bi-search"></i>
+                                    <input type="search" class="form-control" id="templateSearch" placeholder="Search templates" aria-label="Search templates">
+                                </div>
+                                <span class="small text-muted ms-auto" id="templatesCountLabel"></span>
+                            </div>
+                            <div class="template-grid" id="templatesList"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="view" data-view="activity" id="view-activity">
+                    <div class="panel">
+                        <div class="panel-toolbar">
+                            <div class="segmented" id="historyFilter" role="group" aria-label="Filter by status">
+                                <button type="button" class="active" data-status="" aria-pressed="true">All</button>
+                                <button type="button" data-status="sent" aria-pressed="false">Delivered</button>
+                                <button type="button" data-status="simulated" aria-pressed="false">Test</button>
+                                <button type="button" data-status="failed" aria-pressed="false">Failed</button>
+                            </div>
+                            <div class="search-field flex-grow-1">
+                                <i class="bi bi-search"></i>
+                                <input type="search" class="form-control" id="historySearch" placeholder="Search recipients or subjects" aria-label="Search activity">
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-icon btn-outline-secondary" id="refreshHistoryBtn" type="button" aria-label="Refresh activity" title="Refresh">
+                                    <i class="bi bi-arrow-clockwise"></i>
+                                </button>
+                                <button class="btn btn-outline-danger" id="clearHistoryBtn" type="button">
+                                    <i class="bi bi-trash3"></i><span class="d-none d-sm-inline">Clear history</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table data-table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>When</th>
+                                        <th>Recipients</th>
+                                        <th>Subject</th>
+                                        <th>Type</th>
+                                        <th>Status</th>
+                                        <th>Details</th>
+                                        <th class="text-end"><span class="visually-hidden">Actions</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="panel-footer panel-footer-muted small text-muted" id="historyFooter">Showing the most recent entries.</div>
+                    </div>
+                </section>
+
+                <section class="view" data-view="settings" id="view-settings">
+                    <div class="row g-4">
+                        <div class="col-xl-8">
+                            <form id="smtpSettingsForm" class="panel">
+                                <div class="panel-header">
+                                    <div>
+                                        <h2 class="panel-title">Email account</h2>
+                                        <p class="panel-subtitle">The account AYBMail sends from.</p>
+                                    </div>
+                                    <span class="status-badge ms-auto" id="smtpStatusBadge"></span>
+                                </div>
+                                <div class="panel-body">
+                                    <div class="form-label">Provider</div>
+                                    <div class="provider-grid mb-4" id="providerGrid">
+                                        <button type="button" class="provider-option" data-provider="gmail" data-host="smtp.gmail.com" data-port="587" data-mode="STARTTLS">
+                                            <i class="bi bi-google"></i><span>Gmail</span>
+                                        </button>
+                                        <button type="button" class="provider-option" data-provider="outlook" data-host="smtp-mail.outlook.com" data-port="587" data-mode="STARTTLS">
+                                            <i class="bi bi-microsoft"></i><span>Outlook</span>
+                                        </button>
+                                        <button type="button" class="provider-option" data-provider="yahoo" data-host="smtp.mail.yahoo.com" data-port="465" data-mode="SSL">
+                                            <i class="bi bi-envelope-at"></i><span>Yahoo</span>
+                                        </button>
+                                        <button type="button" class="provider-option" data-provider="custom">
+                                            <i class="bi bi-hdd-network"></i><span>Other</span>
+                                        </button>
+                                    </div>
+
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="smtpHost" class="form-label">Mail server</label>
+                                            <input type="text" class="form-control" id="smtpHost" required placeholder="smtp.example.com">
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label for="smtpPort" class="form-label">Port</label>
+                                            <input type="number" class="form-control" id="smtpPort" required value="587" min="1" max="65535">
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label for="smtpSecurityMode" class="form-label">Security</label>
+                                            <select class="form-select" id="smtpSecurityMode">
+                                                <option value="STARTTLS">STARTTLS</option>
+                                                <option value="SSL">SSL / TLS</option>
+                                                <option value="PLAIN">None</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="smtpUser" class="form-label">Email address</label>
+                                            <input type="email" class="form-control" id="smtpUser" required placeholder="you@example.com" autocomplete="email">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="smtpSenderName" class="form-label">Display name <span class="text-muted fw-normal">(optional)</span></label>
+                                            <input type="text" class="form-control" id="smtpSenderName" placeholder="AYOUB">
+                                        </div>
+                                        <div class="col-12">
+                                            <label for="smtpAppPassword" class="form-label d-flex align-items-center gap-2">
+                                                <span>App password</span>
+                                                <span class="status-badge tone-success d-none" id="appPasswordSavedBadge"><i class="bi bi-lock-fill"></i>Saved securely</span>
+                                            </label>
+                                            <div class="input-group input-group-pw">
+                                                <input type="password" class="form-control" id="smtpAppPassword" autocomplete="new-password" placeholder="Leave blank to keep your saved password">
+                                                <button class="btn toggle-pw-btn" type="button" data-target="smtpAppPassword" aria-label="Show password">
+                                                    <i class="bi bi-eye"></i>
+                                                </button>
+                                            </div>
+                                            <div class="field-hint" id="smtpProviderHint">Use an app-specific password from your email provider, not your regular password.</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-label mt-4">Sending mode</div>
+                                    <div class="mode-options">
+                                        <label class="mode-option">
+                                            <input type="radio" class="form-check-input" name="sendMode" value="test" id="sendModeTest">
+                                            <span>
+                                                <span class="mode-option-title"><i class="bi bi-eye"></i>Test mode</span>
+                                                <span class="mode-option-desc">Simulate sending. Nothing is delivered, which is ideal for trying things out.</span>
+                                            </span>
+                                        </label>
+                                        <label class="mode-option">
+                                            <input type="radio" class="form-check-input" name="sendMode" value="live" id="sendModeLive">
+                                            <span>
+                                                <span class="mode-option-title"><i class="bi bi-lightning-charge"></i>Live</span>
+                                                <span class="mode-option-desc">Emails are delivered to real recipients.</span>
+                                            </span>
+                                        </label>
+                                    </div>
+
+                                    <div id="smtpTestResult" class="alert small mt-4 mb-0 d-none" role="status"></div>
+                                </div>
+                                <div class="panel-footer">
+                                    <button type="submit" class="btn btn-primary" id="saveSmtpBtn">
+                                        <i class="bi bi-check2"></i>Save settings
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary" id="testSmtpBtn">
+                                        <i class="bi bi-plug"></i>Test connection
+                                    </button>
+                                    <span class="small text-muted ms-auto d-none d-md-inline" id="smtpUnsavedHint">Tests use your saved settings.</span>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="col-xl-4">
+                            <form id="rotateForm" class="panel mb-4">
+                                <div class="panel-header">
+                                    <div>
+                                        <h2 class="panel-title">Change password</h2>
+                                        <p class="panel-subtitle">The password used to unlock this dashboard.</p>
+                                    </div>
+                                </div>
+                                <div class="panel-body">
+                                    <div class="mb-3">
+                                        <label for="rotateCurrent" class="form-label">Current password</label>
+                                        <input type="password" class="form-control" id="rotateCurrent" required autocomplete="current-password">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="rotateNew" class="form-label">New password</label>
+                                        <input type="password" class="form-control" id="rotateNew" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+                                        <div class="strength-meter" id="rotateStrength" data-score="0" aria-hidden="true">
+                                            <span></span><span></span><span></span><span></span>
+                                        </div>
+                                        <div class="field-hint" id="rotateStrengthLabel">&nbsp;</div>
+                                    </div>
+                                    <div>
+                                        <label for="rotateConfirm" class="form-label">Confirm new password</label>
+                                        <input type="password" class="form-control" id="rotateConfirm" required minlength="8" autocomplete="new-password">
+                                        <div class="invalid-feedback">Passwords don't match.</div>
+                                    </div>
+                                </div>
+                                <div class="panel-footer">
+                                    <button type="submit" class="btn btn-outline-secondary w-100" id="rotateBtn">
+                                        <i class="bi bi-key"></i>Update password
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div class="panel">
+                                <div class="panel-header">
+                                    <span class="stat-icon stat-icon-sm tone-success"><i class="bi bi-shield-lock"></i></span>
+                                    <div>
+                                        <h2 class="panel-title">Security</h2>
+                                        <p class="panel-subtitle">How your data is protected.</p>
+                                    </div>
+                                </div>
+                                <div class="panel-body">
+                                    <dl class="detail-list detail-list-stacked">
+                                        <div><dt>Password hashing</dt><dd id="securityHashAlgo">—</dd></div>
+                                        <div><dt>Secret encryption</dt><dd id="securityCipher">—</dd></div>
+                                        <div><dt>Auto-lock</dt><dd>After 30 minutes of inactivity</dd></div>
+                                    </dl>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body confirm-body">
+                    <div class="confirm-icon tone-danger" id="confirmIcon"><i class="bi bi-exclamation-triangle"></i></div>
+                    <div>
+                        <h2 class="confirm-title" id="confirmTitle">Are you sure?</h2>
+                        <p class="confirm-message" id="confirmMessage"></p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirmOkBtn">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
     <script src="/static/js/app.js"></script>
 </body>
 </html>
+{% endraw %}

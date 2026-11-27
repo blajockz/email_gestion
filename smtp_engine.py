@@ -61,24 +61,83 @@ def validate_smtp_config(config: dict[str, Any], allow_empty_in_dry_run: bool = 
         raise SMTPEngineError("SMTP port is out of range")
 
 
-def open_smtp_client(config: dict[str, Any], timeout: int = 15) -> smtplib.SMTP:
+def resolve_security_mode(port: int, mode: str) -> str:
+    normalized = mode.upper()
+    if port == 465 and normalized == "STARTTLS":
+        return "SSL"
+    if port == 587 and normalized == "SSL":
+        return "STARTTLS"
+    return normalized
+
+
+def _authenticate_client(client: smtplib.SMTP, user: str, app_password: str) -> None:
+    features = getattr(client, "esmtp_features", None)
+    if isinstance(features, dict) and isinstance(features.get("auth"), str):
+        advertised = features["auth"].upper().split()
+        client.user = user
+        client.password = app_password
+        if "PLAIN" in advertised:
+            client.auth("PLAIN", client.auth_plain, initial_response_ok=True)
+            return
+        if "LOGIN" in advertised:
+            client.auth("LOGIN", client.auth_login, initial_response_ok=True)
+            return
+    client.login(user, app_password)
+
+
+def _format_auth_error(exc: smtplib.SMTPAuthenticationError) -> str:
+    raw = exc.smtp_error.decode("utf-8", errors="ignore") if isinstance(exc.smtp_error, bytes) else str(exc.smtp_error)
+    first_line = raw.splitlines()[0].strip() if raw else ""
+    if first_line:
+        return f"SMTP authentication failed ({exc.smtp_code}: {first_line}). Verify your email and Google App Password."
+    return "SMTP authentication failed. Verify your email and App Password."
+
+
+def _connect_and_auth(host: str, port: int, mode: str, user: str, app_password: str, timeout: int) -> smtplib.SMTP:
+    ssl_context = ssl.create_default_context()
+    stage = "connect"
+    try:
+        if mode == "SSL":
+            client: smtplib.SMTP = smtplib.SMTP_SSL(host, port, timeout=timeout, context=ssl_context)
+            stage = "ehlo"
+            client.ehlo()
+        else:
+            client = smtplib.SMTP(host, port, timeout=timeout)
+            stage = "ehlo"
+            client.ehlo()
+            if mode == "STARTTLS":
+                stage = "starttls"
+                client.starttls(context=ssl_context)
+                stage = "post_tls_ehlo"
+                client.ehlo()
+        stage = "login"
+        _authenticate_client(client, user, app_password)
+        return client
+    except smtplib.SMTPServerDisconnected as exc:
+        raise smtplib.SMTPServerDisconnected(f"{exc} (during {stage} on {host}:{port} via {mode})") from exc
+
+
+def open_smtp_client(config: dict[str, Any], timeout: int = 15) -> tuple[smtplib.SMTP, int, str]:
     host = sanitize_header(str(config["host"]), "SMTP host")
     port = int(config["port"])
-    mode = str(config.get("security_mode", "STARTTLS")).upper()
-    ssl_context = ssl.create_default_context()
+    mode = resolve_security_mode(port, str(config.get("security_mode", "STARTTLS")))
+    user = config["user"]
+    app_password = config["app_password"]
 
-    if mode == "SSL":
-        client: smtplib.SMTP = smtplib.SMTP_SSL(host, port, timeout=timeout, context=ssl_context)
-        client.ehlo()
-    else:
-        client = smtplib.SMTP(host, port, timeout=timeout)
-        client.ehlo()
-        if mode == "STARTTLS":
-            client.starttls(context=ssl_context)
-            client.ehlo()
-
-    client.login(config["user"], config["app_password"])
-    return client
+    try:
+        return _connect_and_auth(host, port, mode, user, app_password, timeout), port, mode
+    except smtplib.SMTPServerDisconnected:
+        fallback: tuple[int, str] | None = None
+        if mode == "STARTTLS" and port == 587:
+            fallback = (465, "SSL")
+        elif mode == "SSL" and port == 465:
+            fallback = (587, "STARTTLS")
+        elif mode == "STARTTLS":
+            fallback = (port, "SSL")
+        if fallback is None:
+            raise
+        fb_port, fb_mode = fallback
+        return _connect_and_auth(host, fb_port, fb_mode, user, app_password, timeout), fb_port, fb_mode
 
 
 def test_smtp_connection(config: dict[str, Any]) -> dict[str, Any]:
@@ -92,17 +151,20 @@ def test_smtp_connection(config: dict[str, Any]) -> dict[str, Any]:
     validate_smtp_config(config)
     start = time.perf_counter()
     try:
-        with open_smtp_client(config, timeout=15) as client:
+        client, used_port, used_mode = open_smtp_client(config, timeout=15)
+        with client:
             code, resp = client.noop()
         elapsed_ms = int((time.perf_counter() - start) * 1000)
         return {
             "ok": True,
             "simulated": False,
             "latency_ms": elapsed_ms,
-            "detail": f"Authenticated successfully via {config['security_mode']} (SMTP {code}: {resp.decode('utf-8', errors='ignore')})",
+            "detail": f"Authenticated successfully via {used_mode} on port {used_port} (SMTP {code}: {resp.decode('utf-8', errors='ignore')})",
         }
     except smtplib.SMTPAuthenticationError as exc:
-        raise SMTPEngineError("SMTP authentication failed. Verify your email and App Password.") from exc
+        raise SMTPEngineError(_format_auth_error(exc)) from exc
+    except smtplib.SMTPServerDisconnected as exc:
+        raise SMTPEngineError(f"Mail server closed the connection unexpectedly: {exc}") from exc
     except (smtplib.SMTPException, OSError, ssl.SSLError) as exc:
         raise SMTPEngineError(f"SMTP connection error: {exc}") from exc
 
@@ -193,15 +255,18 @@ def send_email(
         }
 
     try:
-        with open_smtp_client(config, timeout=20) as client:
+        client, used_port, used_mode = open_smtp_client(config, timeout=20)
+        with client:
             client.send_message(msg, from_addr=sender_email, to_addrs=all_recipients)
         return {
             "status": "sent",
             "message_id": str(msg["Message-ID"]),
             "recipients_count": len(all_recipients),
-            "detail": f"Delivered via {config['host']}:{config['port']} ({config['security_mode']})",
+            "detail": f"Delivered via {config['host']}:{used_port} ({used_mode})",
         }
     except smtplib.SMTPAuthenticationError as exc:
-        raise SMTPEngineError("SMTP authentication failed. Check your App Password.") from exc
+        raise SMTPEngineError(_format_auth_error(exc)) from exc
+    except smtplib.SMTPServerDisconnected as exc:
+        raise SMTPEngineError(f"Mail server closed the connection unexpectedly: {exc}") from exc
     except (smtplib.SMTPException, OSError, ssl.SSLError) as exc:
         raise SMTPEngineError(f"SMTP send failed: {exc}") from exc

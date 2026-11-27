@@ -12,7 +12,7 @@ def prompt_non_empty(label: str, default: str = "") -> str:
 
 def main() -> int:
     vault = EnvVault(".env")
-    print("MailVault — Secure .env Secret Setup")
+    print("AYBMail — Secure .env Secret Setup")
     print("Secrets are hashed (PBKDF2-HMAC-SHA256) and encrypted (AES-256-GCM).")
 
     if vault.is_initialized():
